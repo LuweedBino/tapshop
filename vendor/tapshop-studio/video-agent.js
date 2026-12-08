@@ -76,13 +76,23 @@ function chooseLooks(){let last='';return S.scenes.map(s=>{let k=s.look;if(!TLOO
 const LOOK={Hook:['pop','whoosh',30],Problem:['shake','buzz',22],Agitate:['wobble','scratch',22],'Demo/Solution':['slide','ding',22],'Social Proof':['bounce','sparkle',22],CTA:['elastic','click',72]};
 const CAPS=[['pop','Word pop'],['karaoke','Karaoke'],['classic','Classic'],['boxed','Bold box'],['bounce','Bounce'],['reveal','Type on'],['neon','Neon'],['highlight','Highlight']];
 
+// Scene length from its words, not the AI's guess: syllables at a natural UGC pace (about 4.8 a second),
+// a short pause at each comma and full stop, and a breath at the end. With no voice, time to read the words
+// on screen. A length the creator set themselves (own) is never changed.
+const sylls=w=>{w=w.toLowerCase().replace(/[^a-z0-9]/g,'');if(!w)return 0;if(/^\d+$/.test(w))return Math.min(6,1+w.length);
+  const g=(w.replace(/(?:[^laeiouy]es|[^laeiouy]ed|[^laeiouy]e)$/,'').replace(/^y/,'').match(/[aeiouy]{1,2}/g)||[]).length;return Math.max(1,g)};
+const sayTime=t=>{t=String(t||'').trim();if(!t)return 0;const n=t.split(/\s+/).reduce((a,w)=>a+sylls(w),0),
+  commas=(t.match(/[,;:—–]/g)||[]).length,stops=Math.max(0,(t.match(/[.!?]+(\s|$)/g)||[]).length-1);return n/4.8+commas*.25+stops*.35+.6};
+const readTime=t=>{const n=String(t||'').split(/\s+/).filter(Boolean).length;return n?n/3.3+1.2:0};
+function fitSecs(x,mode){const v=(mode||(typeof S!=="undefined"&&S?S.scriptMode:"ai"))!=='none'&&sayTime(x.say)||readTime(x.text)||3;return Math.min(60,Math.max(1.5,Math.ceil(v*2)/2))}
 const fresh=()=>({order:2,step:0,max:0,brief:{product:'',benefits:'',audience:'',platform:'tiktok',length:30,tone:'Casual & Authentic'},
   story:'AUTO',group:'',scriptMode:'ai',ownLines:'',title:'',hookOptions:[],hook:0,scenes:[],
-  footage:'clips',voice:'record',captions:true,capStyle:'pop',brand:true,music:'auto',built:false,work:0});
-let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.brief)return fresh();if(d.order!==2){if(d.step===3||d.step===4)d.step=7-d.step;d.order=2}return {...fresh(),...d,footage:'clips'}}catch{return fresh()}})();
+  footage:'clips',voice:'record',captions:true,capStyle:'pop',brand:true,music:'auto',built:false,work:0,fit:1});
+let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.brief)return fresh();if(d.order!==2){if(d.step===3||d.step===4)d.step=7-d.step;d.order=2}const o={...fresh(),...d,footage:'clips'};if(!d.fit){o.fit=1;for(const x of o.scenes||[])if(!x.own)x.secs=fitSecs(x,o.scriptMode)}return o}catch{return fresh()}})();
 const files=new Map();let take=null,busy=false,musicPlayer=null;
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},300)};
-const scene=x=>({type:x.sectionType||'Demo/Solution',secs:Math.max(1,+x.durationSeconds||3),say:String(x.voiceoverLine||''),text:String(x.onScreenText||''),shot:String(x.visualDirection||''),anim:'',sfx:''});
+const scene=x=>{const n={type:x.sectionType||'Demo/Solution',secs:3,say:String(x.voiceoverLine||''),text:String(x.onScreenText||''),shot:String(x.visualDirection||''),anim:'',sfx:''};n.secs=fitSecs(n);return n};
+const refit=(i,live)=>{const x=S.scenes[i];if(!x||x.own)return;x.secs=fitSecs(x);if(live){const el=body.querySelector(`input[data-k="secs"][data-i="${i}"]`),t=document.getElementById('agTotal');if(el&&document.activeElement!==el)el.value=x.secs;if(t)t.innerHTML=totalLen()}};
 function pickParts(all){for(const s of S.scenes){const l=LOOK[s.type]||LOOK['Demo/Solution'];if(all||!s.anim)s.anim=l[0];if(all||!s.sfx)s.sfx=l[1]}}
 const sfxList=()=>window.TapSFX?TapSFX.list:[];
 const anims=()=>typeof TEXT_ANIMATIONS!=='undefined'?TEXT_ANIMATIONS.filter(([k])=>!/^giant/.test(k)):[['fade','Fade in / out']];
@@ -223,7 +233,7 @@ script(){const m=S.scriptMode,n=S.scenes.length;
   h+=`</section>`;
   if(!n)return h;
   h+=`<section class="ag-sec"><div class="ag-sh"><span class="ag-num">2</span><b>${esc(S.title||'Your scenes')}</b><span class="ag-sum">${n} scene${n>1?'s':''} · ⏱️ <span id="agTotal">${totalLen()}</span></span></div>
-  <p class="ag-help">✏️ Tap any text to change it. <b>− / +</b> sets how long a scene lasts (give slow or calm lines more time).</p>`+
+  <p class="ag-help">✏️ Tap any text to change it. Each scene lasts as long as its words take to say, and follows along as you type. <b>− / +</b> sets it yourself.</p>${S.scenes.some(x=>x.own)?'<div class="ag-btns"><button type="button" data-act="fitAll">⏱️ Fit every scene to its words</button></div>':''}`+
   S.scenes.map((s,i)=>`<div class="ag-scene ag-sc"><div class="ag-sch"><span class="ag-snum">${i+1}</span><span class="ag-type ${typeTone(s.type)}">${esc(s.type||'Scene')}</span>
     <span class="ag-len" title="How long this scene lasts"><button type="button" data-act="secs" data-i="${i}" data-v="-0.5" aria-label="Shorter">−</button><input type="number" inputmode="decimal" min="1" max="60" step="0.5" data-k="secs" data-i="${i}" value="${s.secs}" aria-label="Scene ${i+1} length in seconds">s<button type="button" data-act="secs" data-i="${i}" data-v="0.5" aria-label="Longer">+</button></span>
     <button type="button" class="ag-rm" data-act="rmScene" data-i="${i}" aria-label="Remove scene ${i+1}" title="Remove this scene">🗑</button></div>
@@ -360,7 +370,7 @@ async function editScript(mode,request){if(busy||!S.scenes.length)return;if(mode
   finally{clearInterval(timer);clearTimeout(limit);busy=false;save();paint()}}
 function useOwn(){const lines=S.ownLines.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,20);if(!lines.length){status('Type at least one line.');return}
   const n=lines.length;S.scenes=lines.map((l,i)=>({type:i===0?'Hook':i===n-1&&n>1?'CTA':i===1&&n>=4?'Problem':'Demo/Solution',
-    secs:Math.max(2,Math.round(l.split(/\s+/).length/2.5)),say:l,text:l.split(/\s+/).slice(0,7).join(' '),shot:'',anim:'',sfx:''}));
+    secs:fitSecs({say:l,text:l}),say:l,text:l.split(/\s+/).slice(0,7).join(' '),shot:'',anim:'',sfx:''}));
   S.title='';S.hookOptions=[];pickParts(true);save();paint();status('Got it. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
 
 // ---------- footage ----------
@@ -379,7 +389,7 @@ async function editVoice(){if(!take||!window.veVoiceStudio)return;const r=await 
   URL.revokeObjectURL(take.url);take.url=URL.createObjectURL(take.file);paint();status(r.plain?'Back to your original recording.':'🎚️ Voice updated. Tap ▶ to hear it.')}
 function record(){if(!window.veVoiceover){status('The voiceover recorder isn\'t available here.');return}
   veVoiceover({scenes:S.scenes.map(s=>({sectionType:s.type,durationSeconds:s.secs,voiceoverLine:s.say,onScreenText:''}))},
-    {onLength:(i,v)=>{if(S.scenes[i]){S.scenes[i].secs=v;save()}},onTake:t=>{if(take?.url)URL.revokeObjectURL(take.url);take={...t,url:URL.createObjectURL(t.file)};paint();status('Voiceover saved for this video.')}})}
+    {onLength:(i,v)=>{if(S.scenes[i]){S.scenes[i].secs=v;S.scenes[i].own=true;save()}},onTake:t=>{if(take?.url)URL.revokeObjectURL(take.url);take={...t,url:URL.createObjectURL(t.file)};paint();status('Voiceover saved for this video.')}})}
 
 // ---------- music preview ----------
 function stopMusic(){try{musicPlayer?.stop()}catch{}musicPlayer=null}
@@ -546,7 +556,7 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
 // ---------- events ----------
 const secsOf=v=>Math.min(60,Math.max(1,Math.round((+v||1)*2)/2));
 const totalLen=()=>{const t=S.scenes.reduce((a,s)=>a+(+s.secs||0),0);return `Total: <b>${t}s</b>${S.brief?.length?` (you picked ${S.brief.length}s)`:''}`};
-function setK(k,v,i){if(k==='secs'){if(v===''||!(+v>0))return;v=secsOf(v);const t=document.getElementById('agTotal');if(i!=null&&S.scenes[i])S.scenes[i].secs=v;if(t)t.innerHTML=totalLen();save();return}if(k.startsWith('brief.'))S.brief[k.slice(6)]=v;else if(i!=null&&S.scenes[i])S.scenes[i][k]=v;else S[k]=v;
+function setK(k,v,i){if(k==='secs'){if(v===''||!(+v>0))return;v=secsOf(v);const t=document.getElementById('agTotal');if(i!=null&&S.scenes[i]){S.scenes[i].secs=v;S.scenes[i].own=true}if(t)t.innerHTML=totalLen();save();return}if(k.startsWith('brief.'))S.brief[k.slice(6)]=v;else if(i!=null&&S.scenes[i]){S.scenes[i][k]=v;if(k==='say'||k==='text')refit(i,true)}else S[k]=v;
   if(k==='captions')paint();if(k==='music')stopMusic();save()}
 const onField=e=>{const el=e.target;if(!el.dataset?.k)return;setK(el.dataset.k,el.type==='checkbox'?el.checked:el.value,el.dataset.i!=null?+el.dataset.i:null)};
 body.addEventListener('input',onField);body.addEventListener('change',onField);
@@ -556,16 +566,17 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'mode':S.scriptMode=v;if(v==='none')S.voice='none';else if(S.voice==='none')S.voice='record';break;
     case 'write':writeScript();return;
     case 'voiceFx':editVoice();return;
-    case 'secs':if(S.scenes[i])S.scenes[i].secs=secsOf((+S.scenes[i].secs||0)+(+v));break;
+    case 'secs':if(S.scenes[i]){S.scenes[i].secs=secsOf((+S.scenes[i].secs||0)+(+v));S.scenes[i].own=true}break;
+    case 'fitAll':for(const x of S.scenes)delete x.own;S.scenes.forEach((x,j)=>refit(j));status('⏱️ Every scene now lasts as long as its words take to say.');break;
     case 'newHooks':editScript('hooks');return;
     case 'lineAI':lineEdit(i,v);return;
     case 'closeLine':S.sugg=null;break;
-    case 'useLine':{const o=S.sugg?.options?.[+v],sc=S.scenes[i];if(o&&sc){S.lineUndo={i,say:sc.say,text:sc.text};sc.say=o.say;if(o.text)sc.text=o.text;if(i===0)S.hookOptions[0]=o.say;S.sugg=null;status(`Scene ${i+1} updated. ↩ puts your old line back.`)}}break;
-    case 'undoLine':{const u=S.lineUndo,sc=S.scenes[i];if(u&&sc&&u.i===i){sc.say=u.say;sc.text=u.text;S.lineUndo=null;status('Old line back.')}}break;
+    case 'useLine':{const o=S.sugg?.options?.[+v],sc=S.scenes[i];if(o&&sc){S.lineUndo={i,say:sc.say,text:sc.text};sc.say=o.say;if(o.text)sc.text=o.text;refit(i);if(i===0)S.hookOptions[0]=o.say;S.sugg=null;status(`Scene ${i+1} updated. ↩ puts your old line back.`)}}break;
+    case 'undoLine':{const u=S.lineUndo,sc=S.scenes[i];if(u&&sc&&u.i===i){sc.say=u.say;sc.text=u.text;refit(i);S.lineUndo=null;status('Old line back.')}}break;
     case 'ask':editScript('edit',v);return;
     case 'askGo':editScript('edit',(S.ask||'').trim());return;
     case 'undoAsk':if(S.prev){Object.assign(S,S.prev);S.prev=null;status('Back to how it was.')}break;case 'own':useOwn();return;
-    case 'hook':S.hook=+v;if(S.scenes[0])S.scenes[0].say=S.hookOptions[+v]||S.scenes[0].say;break;
+    case 'hook':S.hook=+v;if(S.scenes[0]){S.scenes[0].say=S.hookOptions[+v]||S.scenes[0].say;refit(0)}break;
     case 'rmScene':S.scenes.splice(i,1);{const m=new Map();for(const [k,l] of files)if(k!==i)m.set(k>i?k-1:k,l);files.clear();for(const [k,l] of m)files.set(k,l)}break;
     case 'addScene':S.scenes.push({type:'Demo/Solution',secs:3,say:'',text:'',shot:'',anim:'',sfx:''});pickParts(false);break;
     case 'footage':S.footage=v;break;
