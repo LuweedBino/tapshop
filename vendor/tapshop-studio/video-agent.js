@@ -164,6 +164,9 @@ css.textContent=`#agDialog{width:min(720px,96vw);padding:14px 16px}
 .ag-shotlist{display:block;margin:4px 0 12px;padding:14px 16px;border-radius:16px;border:2px solid #ec4899;background:#ec48991a}.ag-shotlist b{display:block;font-size:18px;margin-bottom:4px}.ag-shotlist span{display:block;font-size:14px;line-height:1.45;opacity:.85}
 .ag-action{display:block;width:100%;margin-top:10px;min-height:50px;border-radius:14px!important;border:none!important;background:linear-gradient(135deg,#ec4899,#f43f5e)!important;color:#fff!important;font:800 16px system-ui,sans-serif!important;box-shadow:0 4px 14px #ec489955;cursor:pointer}
 .ag-action:active{transform:scale(.98)}
+.ag-phone{display:block;width:100%;margin-top:8px;min-height:44px;border-radius:14px!important;border:2px dashed #ec4899aa!important;background:transparent!important;color:inherit!important;font:700 15px system-ui,sans-serif!important;cursor:pointer}.ag-phone.on{border-style:solid!important;background:#ec489914!important}
+.ag-qr{display:flex;gap:14px;align-items:center;margin-top:8px;padding:12px;border-radius:16px;border:2px solid #ec4899;background:#ec489914}.ag-qr img,.ag-qr .ag-qrph{width:148px;height:148px;flex:none;border-radius:10px;background:#fff;padding:6px;box-sizing:border-box}.ag-qr .ag-qrph{display:grid;place-items:center;color:#555;font-size:13px;text-align:center}.ag-qr b{display:block;font-size:16px;margin-bottom:4px}.ag-qr span{display:block;font-size:14px;line-height:1.45;opacity:.85}.ag-qr small{display:block;margin-top:8px;font-size:13px;color:#ff3ea5;font-weight:700}.ag-qr small i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff3ea5;margin-right:6px;animation:agBlink 1.2s infinite}@keyframes agBlink{50%{opacity:.25}}
+@media (max-width:520px){.ag-qr{flex-direction:column;text-align:center}}
 .ag-best{position:relative;border:2px solid #ec4899!important;background:#ec489926!important;font-weight:700}.ag-best::after{content:'⭐ Best';position:absolute;top:-9px;right:-6px;padding:1px 7px;border-radius:999px;background:#ec4899;color:#fff;font-size:10px;font-weight:800;line-height:16px}
 .ag-rec{margin:4px 0 12px;padding:12px 14px;border-radius:14px;border:2px solid #ec4899;background:linear-gradient(90deg,#ec489922,#fbbf2418);font-size:14px;line-height:1.45}.ag-rec b{color:#ec4899}
 .ag-take{display:flex;align-items:center;gap:10px;margin:2px 0 10px}.ag-take b{display:block;font-size:15px}.ag-take small{display:block;font-size:12px;opacity:.7;margin-top:1px}
@@ -250,7 +253,7 @@ script(){const m=S.scriptMode,n=S.scenes.length;
     <label class="ag-f"><textarea data-k="ask" rows="2" maxlength="500" placeholder="e.g. make it funnier, or mention it's dishwasher safe">${esc(S.ask||'')}</textarea></label>
     <div class="ag-btns"><button type="button" class="primary" data-act="askGo" ${busy?'disabled':''}>✨ Change it</button>${S.prev?`<button type="button" data-act="undoAsk" ${busy?'disabled':''}>↩ Undo last change</button>`:''}</div></details></section>`;
   return h},
-footage(){let h=`<div class="ag-shotlist"><b>🎬 Your shot list</b><span>Film scene by scene with shot ideas and use scripts as guides every step of the way.</span></div>`+totalMeter();
+footage(){let h=`<div class="ag-shotlist"><b>🎬 Your shot list</b><span>Film scene by scene with shot ideas and use scripts as guides every step of the way.${phoneOK()?' 📱 Rather use your phone? Tap <b>Film on my phone</b> under a scene and scan the QR code.':''}</span></div>`+totalMeter();if(phoneOK())phoneStart();
   const nextI=S.scenes.findIndex((s,i)=>!(files.get(i)||[]).length);
   h+=S.scenes.map((s,i)=>{const fl=files.get(i)||[];return `<div class="ag-scene${i===nextI?' next':''}"><div class="ag-tag"><span>${i+1} · ${esc(s.type)}${i===nextI?' · next to film':''}</span></div>
     <p class="ag-shot">🎥 <b>Shot idea:</b> ${esc(s.shot||'Anything that shows: '+(s.text||s.say))}</p>
@@ -258,7 +261,7 @@ footage(){let h=`<div class="ag-shotlist"><b>🎬 Your shot list</b><span>Film s
     <p class="ag-need">⏱️ <b>About ${filmSecs(s)} seconds</b> ${S.voice==='talking'?'· say your line in one take, with a breath before and after':'· a little extra is fine, we trim it to fit'}</p>
     ${filmed(fl,filmSecs(s))}
     ${fl.map((x,j)=>`<div class="ag-clip"><div class="ag-clipname">🎞️ <span>${esc(x.name)}</span>${clipDur(x)?`<em>${fmtS(clipDur(x))}</em>`:''}</div><div class="ag-clipbtns">${window.VideoCamera?`<button type="button" data-act="retake" data-i="${i}" data-j="${j}" aria-label="Retake this clip">↺ Retake</button>`:''}<button type="button" data-act="rmFile" data-i="${i}" data-j="${j}" aria-label="Remove this clip">✕ Remove</button></div></div>`).join('')}
-    <button type="button" class="ag-action" data-act="${touch()?'filmLine':'film'}" data-i="${i}" style="${fl.length?'background:transparent!important;color:#ec4899!important;border:2px solid #ec4899!important;box-shadow:none':'background:linear-gradient(135deg,#ec4899,#f43f5e)!important;color:#fff!important;border:none!important'}">${fl.length?(isFull(fl,filmSecs(s))?'🎬 Bonus take':'🎬 Film more'):'🎬 Lights, camera, action!'}</button></div>`}).join('');
+    <button type="button" class="ag-action" data-act="${touch()?'filmLine':'film'}" data-i="${i}" style="${fl.length?'background:transparent!important;color:#ec4899!important;border:2px solid #ec4899!important;box-shadow:none':'background:linear-gradient(135deg,#ec4899,#f43f5e)!important;color:#fff!important;border:none!important'}">${fl.length?(isFull(fl,filmSecs(s))?'🎬 Bonus take':'🎬 Film more'):'🎬 Lights, camera, action!'}</button>${phoneBox(i)}</div>`}).join('');
   return h},
 voice(){const v=S.voice,none=S.scriptMode==='none';
   const sec=(n,title,body,sum='')=>`<section class="ag-sec"><div class="ag-sh"><span class="ag-num">${n}</span><b>${title}</b>${sum}</div>${body}</section>`;
@@ -292,6 +295,41 @@ build(){const st=STORIES.find(s=>s[0]===S.story);
   return `<h3>Ready to build</h3><p class="ag-help"><b style="color:#ff3ea5">${esc(S.brief.product)}</b> · ${esc(st?st[2]:S.story)}. Here's what goes into your video:</p>
   ${statTiles(false)}
   <p class="ag-help">If you already have a video open, it's kept in Recent videos.</p>`}};
+
+// ---------- film on my phone ----------
+// On a computer each scene can show a QR code (/film/<shoot>?s=<scene>). The phone films with its own camera
+// app and uploads into the Vault (📱 Phone takes); here we ask /api/phone-film/<shoot> every 3 s and drop new
+// clips into their scene. S.phone keeps the shoot, S.dropTakes the phone clips removed here, so a reload
+// brings back the others but not those.
+const PH={open:new Set(),seen:new Set(),sig:'',busy:null,err:''};
+const phoneOK=()=>hasVault()&&!touch()&&typeof fetch==='function';
+function phoneScenes(){const talk=S.voice==='talking';return S.scenes.map(s=>({label:String(s.type||'').slice(0,80),line:(talk?(s.say||s.text):(s.shot||'Anything that shows: '+(s.text||s.say)))||'',say:talk?'':(s.say||''),shot:s.shot||'',secs:filmSecs(s),talk}))}
+function phoneStart(){const sc=phoneScenes(),sig=JSON.stringify(sc),p=S.phone;
+  if(PH.busy||!sc.length||(p&&p.id&&PH.sig===sig&&Date.parse(p.exp)-Date.now()>15*60e3))return;
+  PH.busy=fetch('/api/phone-film',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p?.id,scenes:sc.map(x=>({...x,line:x.line.slice(0,600),say:x.say.slice(0,600),shot:x.shot.slice(0,600)}))})})
+    .then(r=>r.ok?r.json():Promise.reject()).then(d=>{const fresh=d.id!==p?.id;S.phone={id:d.id,exp:d.expiresAt};PH.sig=sig;PH.err='';save();if(fresh&&PH.open.size)repaintFootage()})
+    .catch(()=>{PH.err='Couldn\'t make the QR code. Check your connection and try again.';if(PH.open.size)repaintFootage()}).finally(()=>{PH.busy=null})}
+function phoneBox(i){if(!phoneOK())return '';const on=PH.open.has(i),id=S.phone?.id;
+  let h=`<button type="button" class="ag-phone${on?' on':''}" data-act="phone" data-i="${i}" aria-expanded="${on}">📱 ${on?'Hide the QR code':'Film on my phone'}</button>`;
+  if(on)h+=`<div class="ag-qr">${id?`<img src="/api/phone-film/${encodeURIComponent(id)}/qr?s=${i}" alt="QR code to film scene ${i+1} on your phone">`:`<div class="ag-qrph">${PH.err?'⚠️':'Making your QR code…'}</div>`}
+    <div><b>Scan with your phone's camera</b><span>Your phone shows this scene's ${S.voice==='talking'?'line':'shot'} and opens its camera. Film it, tap ✓ or Use video, and the clip shows up right here.</span>
+    <small>${PH.err?esc(PH.err):'<i></i>Waiting for your phone… keep this open'}</small></div></div>`;
+  return h}
+function repaintFootage(){if(dlg.open&&STEPS[S.step][0]==='footage'){const y=body.scrollTop;paint();body.scrollTop=y}}
+let phPoll=false;
+async function phoneCheck(){const id=S.phone?.id;if(phPoll||!id||!dlg.open||document.hidden||!phoneOK())return;phPoll=true;
+  try{const r=await fetch(`/api/phone-film/${encodeURIComponent(id)}`,{cache:'no-store'});if(!r.ok){if(r.status===404){S.phone=null;save()}return}
+    const d=await r.json(),drop=new Set(S.dropTakes||[]);
+    for(const t of d.takes||[]){if(PH.seen.has(t.id)||drop.has(t.id)||S.phone?.id!==id)continue;PH.seen.add(t.id);
+      if(t.scene>=S.scenes.length)continue;
+      try{const res=await fetch(`/api/vault/${encodeURIComponent(t.vaultId)}?raw=1`);if(!res.ok)throw 0;const b=await res.blob();
+        const f=new File([b],t.name,{type:b.type||t.contentType||'video/mp4'});f._take=t.id;files.set(t.scene,[...(files.get(t.scene)||[]),f]);
+        repaintFootage();status(`📱 New clip from your phone in scene ${t.scene+1}.`);toast(`📱 Clip for scene ${t.scene+1} arrived`)}
+      catch{PH.seen.delete(t.id)}}
+    if(d.expired&&dlg.open){S.phone=null;save()}}
+  catch{}finally{phPoll=false}}
+setInterval(phoneCheck,3000);
+const dropTake=f=>{if(f&&f._take){S.dropTakes=[...(S.dropTakes||[]),f._take].slice(-300);save()}};
 
 function paint(){const i=S.step;
   byId('agSteps').innerHTML=STEPS.map(([k,l],j)=>`<button type="button" data-step="${j}" class="${j===i?'on':j<i?'done':''}" ${j>S.max?'disabled':''}>${j+1} ${l}</button>`).join('');
@@ -328,7 +366,7 @@ async function writeScript(){if(busy)return;busy=true;paint();const b=S.brief,t0
     if(!data){status(res.status===504?'The AI took too long. Please try again.':'The connection dropped before the script finished. Please try again.');return}
     if(!data.ok){status(data.error||'Couldn\'t write the script. Please try again.');return}
     const sc=data.script;S.title=sc.title||'';S.scenes=sc.scenes.map(scene);S.hookOptions=[S.scenes[0]?.say||'',...(sc.hookVariations||[])].filter(Boolean);S.hook=0;
-    pickParts(true);files.clear();status('Script ready. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
+    pickParts(true);files.clear();S.phone=null;S.dropTakes=[];PH.seen.clear();PH.open.clear();status('Script ready. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
   catch(e){status(e?.name==='AbortError'?'The AI took too long. Tap ✨ Write my script to try again.':'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);busy=false;save();paint()}}
 // Phase 4: change the script by asking (or get 3 fresh hooks) through /api/edit-script. The scenes keep their
@@ -585,11 +623,12 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'vault':pickVault(i);return;
     // Reshoot one clip: the same camera with the scene's line on screen; the new take replaces this clip in place.
     case 'retake':{const j=+b.dataset.j;VideoCamera.open(list=>{const v=[...(list||[])].find(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v)$/i.test(f.name));const l=(files.get(i)||[]).slice();
-        if(!v||j>=l.length)return;l[j]=v;files.set(i,l);paint();status(`↺ New take is in scene ${i+1}.`)},toast,{only:'video',inApp:touch(),...camPrompt(i,j)});return}
+        if(!v||j>=l.length)return;dropTake(l[j]);l[j]=v;files.set(i,l);paint();status(`↺ New take is in scene ${i+1}.`)},toast,{only:'video',inApp:touch(),...camPrompt(i,j)});return}
     case 'filmLine':if(window.VideoCamera){VideoCamera.open(list=>addTo(i,list),toast,{only:'video',inApp:true,...camPrompt(i)});return}
     // falls through: no in-page camera here
     case 'film':if(window.VideoCamera&&!touch()){VideoCamera.open(list=>addTo(i,list),toast,{only:'video',...camPrompt(i)});return}toast(`🎬 Film about ${filmSecs(S.scenes[i]||{})} seconds for this scene.`);if(window.VideoCamera)VideoCamera.open(list=>addTo(i,list),toast,{only:'video'});else{fileTarget=i;fileIn.click()}return;
-    case 'rmFile':{const l=(files.get(i)||[]).slice();l.splice(+b.dataset.j,1);files.set(i,l)}break;
+    case 'rmFile':{const l=(files.get(i)||[]).slice();dropTake(l.splice(+b.dataset.j,1)[0]);files.set(i,l)}break;
+    case 'phone':{const opening=!PH.open.has(i);if(opening){PH.open.add(i);phoneStart()}else PH.open.delete(i);const y=body.scrollTop;paint();body.scrollTop=y;if(opening)body.querySelectorAll('.ag-scene')[i]?.querySelector('.ag-qr')?.scrollIntoView({block:'nearest',behavior:'smooth'})}return;
     case 'voice':S.voice=v;break;case 'record':record();return;
     case 'pick':pickParts(true);S.music='auto';status('Picked for you. Change anything you like.');break;
     case 'sfxPlay':{const k=S.scenes[i]?.sfx;if(k&&window.TapSFX)TapSFX.play(k)}return;
