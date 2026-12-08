@@ -74,6 +74,7 @@ model Creator {
   inquiries       BrandInquiry[]
   vaultItems      VaultItem[]
   vaultFolders    VaultFolder[]
+  phoneShoots     PhoneShoot[]
   orders          Order[]
   leads           Lead[]
   discountCodes   DiscountCode[]
@@ -291,6 +292,7 @@ model VaultItem {
   folderId    String?
   folder      VaultFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
+  phoneTakes  PhoneTake[]
 
   @@index([creatorId, createdAt])
   @@index([folderId])
@@ -305,4 +307,32 @@ model VaultFolder {
   createdAt DateTime    @default(now())
 
   @@index([creatorId])
+}
+
+// "Film on my phone" in Build My Video: the QR code's link. The id is a long random string and is
+// the only key the phone needs, so it expires (see lib/phoneShoot.ts).
+model PhoneShoot {
+  id        String      @id
+  creatorId String
+  creator   Creator     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  // [{ label, line, say, shot, secs, talk }] per scene, shown on the phone
+  scenes    Json        @default("[]")
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+  takes     PhoneTake[]
+
+  @@index([creatorId])
+}
+
+// A clip filmed on the phone for one scene; the file itself is a Vault item.
+model PhoneTake {
+  id          String     @id @default(cuid())
+  shootId     String
+  shoot       PhoneShoot @relation(fields: [shootId], references: [id], onDelete: Cascade)
+  scene       Int
+  vaultItemId String
+  vaultItem   VaultItem  @relation(fields: [vaultItemId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+
+  @@index([shootId])
 }
