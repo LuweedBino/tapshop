@@ -8,6 +8,9 @@ export const SHOOT_HOURS = 6;
 export const MAX_TAKES = 120;
 export const PHONE_FOLDER = "📱 Phone takes";
 
+/** Editor files the phone page may load while a shoot is live: the in-page camera and the voiceover teleprompter. */
+export const PHONE_SCRIPTS: Record<string, string> = { camera: "video-camera.js", voiceover: "video-voiceover.js" };
+
 export const ShootScene = z.object({
   label: z.string().trim().max(80).default(""),
   line: z.string().trim().max(600).default(""),
@@ -15,6 +18,9 @@ export const ShootScene = z.object({
   shot: z.string().trim().max(600).default(""),
   secs: z.number().min(0).max(300).default(0),
   talk: z.boolean().default(false),
+  // For the voiceover teleprompter: the scene's line and its planned length.
+  vline: z.string().trim().max(600).default(""),
+  vsecs: z.number().min(0).max(60).default(0),
 });
 export type ShootScene = z.infer<typeof ShootScene>;
 export const ShootScenes = z.array(ShootScene).min(1).max(30);

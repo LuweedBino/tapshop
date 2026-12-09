@@ -272,9 +272,10 @@ voice(){const v=S.voice,none=S.scriptMode==='none';
     ?`<div class="ag-take"><span class="ag-ok">✓</span><div><b>Voiceover ready</b><small>${take.dur.toFixed(1)} s · scenes line up with when you said them</small></div></div>
       <audio controls src="${esc(take.url)}" class="ag-audio"></audio>
       ${take.fx?`<p class="ag-fxpill">🎚️ ${esc(fxLabel(take.fx))}</p>`:''}
-      <div class="ag-row2">${window.veVoiceStudio?`<button type="button" class="primary" data-act="voiceFx">🎚️ Edit my voice</button>`:''}<button type="button" data-act="record">↺ Record again</button></div>
+      <div class="ag-row2">${window.veVoiceStudio?`<button type="button" class="primary" data-act="voiceFx">🎚️ Edit my voice</button>`:''}<button type="button" data-act="record">↺ Record again</button></div>${voicePhoneBox()}
       ${window.veVoiceStudio&&!take.fx?`<p class="ag-note">🎚️ <b>Edit my voice</b> removes fan and AC noise and adds effects like podcast, reverb or echo. You can listen before you keep it.</p>`:''}`
-    :`<p class="ag-help ag-tip">👇 Tap <b>Open the teleprompter</b> to record. Your script scrolls on screen while you read it out loud.</p><div class="ag-row2 ag-one"><button type="button" class="primary" data-act="record">🎙️ Open the teleprompter</button></div>`);
+    :`<p class="ag-help ag-tip">👇 Tap <b>Open the teleprompter</b> to record. Your script scrolls on screen while you read it out loud.</p><div class="ag-row2 ag-one"><button type="button" class="primary" data-act="record">🎙️ Open the teleprompter</button></div>${voicePhoneBox()}`);
+  if(v==='record'&&phoneOK())phoneStart();
   if(v!=='none')h+=sec(n,'Captions',`<label class="ag-check"><input type="checkbox" data-k="captions" ${S.captions?'checked':''}> ✨ Auto captions <small class="ag-dim">words appear as you speak</small></label>${S.captions?`<label class="ag-f">Caption style<select data-k="capStyle">${opts(CAPS,S.capStyle)}</select></label>`:''}`);
   return h},
 parts(){const sx=[['','None'],...sfxList().map(([k,e,n])=>[k,e+' '+n])],an=anims(),groups=window.veMusicGroups?veMusicGroups():[];
@@ -301,26 +302,31 @@ build(){const st=STORIES.find(s=>s[0]===S.story);
 // app and uploads into the Vault (📱 Phone takes); here we ask /api/phone-film/<shoot> every 3 s and drop new
 // clips into their scene. S.phone keeps the shoot, S.dropTakes the phone clips removed here, so a reload
 // brings back the others but not those.
-const PH={open:new Set(),seen:new Set(),sig:'',busy:null,err:''};
+const PH={open:new Set(),vo:false,seen:new Set(),sig:'',busy:null,err:''};
 const phoneOK=()=>hasVault()&&!touch()&&typeof fetch==='function';
-function phoneScenes(){const talk=S.voice==='talking';return S.scenes.map(s=>({label:String(s.type||'').slice(0,80),line:(talk?(s.say||s.text):(s.shot||'Anything that shows: '+(s.text||s.say)))||'',say:talk?'':(s.say||''),shot:s.shot||'',secs:filmSecs(s),talk}))}
+function phoneScenes(){const talk=S.voice==='talking';return S.scenes.map(s=>({label:String(s.type||'').slice(0,80),line:(talk?(s.say||s.text):(s.shot||'Anything that shows: '+(s.text||s.say)))||'',say:talk?'':(s.say||''),shot:s.shot||'',secs:filmSecs(s),talk,vline:String(s.say||'').slice(0,600),vsecs:Math.min(60,+s.secs||0)}))}
 function phoneStart(){const sc=phoneScenes(),sig=JSON.stringify(sc),p=S.phone;
   if(PH.busy||!sc.length||(p&&p.id&&PH.sig===sig&&Date.parse(p.exp)-Date.now()>15*60e3))return;
   PH.busy=fetch('/api/phone-film',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p?.id,scenes:sc.map(x=>({...x,line:x.line.slice(0,600),say:x.say.slice(0,600),shot:x.shot.slice(0,600)}))})})
-    .then(r=>r.ok?r.json():Promise.reject()).then(d=>{const fresh=d.id!==p?.id;S.phone={id:d.id,exp:d.expiresAt};PH.sig=sig;PH.err='';save();if(fresh&&PH.open.size)repaintFootage()})
-    .catch(()=>{PH.err='Couldn\'t make the QR code. Check your connection and try again.';if(PH.open.size)repaintFootage()}).finally(()=>{PH.busy=null})}
-function phoneBox(i){if(!phoneOK())return '';const on=PH.open.has(i),id=S.phone?.id;
-  let h=`<button type="button" class="ag-phone${on?' on':''}" data-act="phone" data-i="${i}" aria-expanded="${on}">📱 ${on?'Hide the QR code':'Film on my phone'}</button>`;
-  if(on)h+=`<div class="ag-qr">${id?`<img src="/api/phone-film/${encodeURIComponent(id)}/qr?s=${i}" alt="QR code to film scene ${i+1} on your phone">`:`<div class="ag-qrph">${PH.err?'⚠️':'Making your QR code…'}</div>`}
-    <div><b>Scan with your phone's camera</b><span>Your phone shows this scene's ${S.voice==='talking'?'line':'shot'} and opens its camera. Film it, tap ✓ or Use video, and the clip shows up right here.</span>
+    .then(r=>r.ok?r.json():Promise.reject()).then(d=>{const fresh=d.id!==p?.id;S.phone={id:d.id,exp:d.expiresAt};PH.sig=sig;PH.err='';save();if(fresh&&(PH.open.size||PH.vo))repaintFootage()})
+    .catch(()=>{PH.err='Couldn\'t make the QR code. Check your connection and try again.';if(PH.open.size||PH.vo)repaintFootage()}).finally(()=>{PH.busy=null})}
+function phoneBox(i){if(!phoneOK())return '';return qrBox(PH.open.has(i),`data-act="phone" data-i="${i}"`,'Film on my phone',String(i),`QR code to film scene ${i+1} on your phone`,
+  `Your phone shows this scene's ${S.voice==='talking'?'line':'shot'} and opens the camera with it on screen. Film it, and the clip shows up right here.`)}
+function voicePhoneBox(){if(!phoneOK())return '';return qrBox(PH.vo,'data-act="phoneVo"',take?'Record again on my phone':'Record on my phone','voice','QR code to record your voiceover on your phone',
+  'Your phone opens the same teleprompter. Record, tap ✓ Use this take, and your voiceover shows up right here.')}
+function qrBox(on,attrs,label,s,alt,text){const id=S.phone?.id;
+  let h=`<button type="button" class="ag-phone${on?' on':''}" ${attrs} aria-expanded="${on}">📱 ${on?'Hide the QR code':label}</button>`;
+  if(on)h+=`<div class="ag-qr">${id?`<img src="/api/phone-film/${encodeURIComponent(id)}/qr?s=${s}" alt="${alt}">`:`<div class="ag-qrph">${PH.err?'⚠️':'Making your QR code…'}</div>`}
+    <div><b>Scan with your phone's camera</b><span>${text}</span>
     <small>${PH.err?esc(PH.err):'<i></i>Waiting for your phone… keep this open'}</small></div></div>`;
   return h}
-function repaintFootage(){if(dlg.open&&STEPS[S.step][0]==='footage'){const y=body.scrollTop;paint();body.scrollTop=y}}
+function repaintFootage(){if(dlg.open&&['footage','voice'].includes(STEPS[S.step][0])&&!body.contains(document.activeElement)){const y=body.scrollTop;paint();body.scrollTop=y}}
 let phPoll=false;
 async function phoneCheck(){const id=S.phone?.id;if(phPoll||!id||!dlg.open||document.hidden||!phoneOK())return;phPoll=true;
   try{const r=await fetch(`/api/phone-film/${encodeURIComponent(id)}`,{cache:'no-store'});if(!r.ok){if(r.status===404){S.phone=null;save()}return}
     const d=await r.json(),drop=new Set(S.dropTakes||[]);
     for(const t of d.takes||[]){if(PH.seen.has(t.id)||drop.has(t.id)||S.phone?.id!==id)continue;PH.seen.add(t.id);
+      if(t.kind==='voice'){await phoneVoice(t,id);continue}
       if(t.scene>=S.scenes.length)continue;
       try{const res=await fetch(`/api/vault/${encodeURIComponent(t.vaultId)}?raw=1`);if(!res.ok)throw 0;const b=await res.blob();
         const f=new File([b],t.name,{type:b.type||t.contentType||'video/mp4'});f._take=t.id;files.set(t.scene,[...(files.get(t.scene)||[]),f]);
@@ -329,6 +335,16 @@ async function phoneCheck(){const id=S.phone?.id;if(phPoll||!id||!dlg.open||docu
     if(d.expired&&dlg.open){S.phone=null;save()}}
   catch{}finally{phPoll=false}}
 setInterval(phoneCheck,3000);
+// The phone's voiceover replaces the current take (the newest one wins); its scene starts (marks) line the
+// video up just like a take recorded here, and lengths changed on the phone's teleprompter come along too.
+async function phoneVoice(t,id){try{const res=await fetch(`/api/vault/${encodeURIComponent(t.vaultId)}?raw=1`);if(!res.ok)throw 0;const b=await res.blob();
+    if(S.phone?.id!==id)return;const m=t.meta||{},f=new File([b],t.name,{type:b.type||t.contentType||'audio/wav'});
+    if(take){dropTake(take);if(take.url)URL.revokeObjectURL(take.url)}
+    take={file:f,marks:Array.isArray(m.marks)?m.marks:[],dur:+m.dur||0,url:URL.createObjectURL(f),_take:t.id};
+    if(!take.dur){const a=new Audio(take.url);a.onloadedmetadata=()=>{if(isFinite(a.duration)&&take?._take===t.id){take.dur=a.duration;repaintFootage()}}}
+    for(const [k,v] of Object.entries(m.lens||{})){const sc=S.scenes[+k];if(sc&&+v>0){sc.secs=+v;sc.own=true}}
+    if(S.voice!=='record')S.voice='record';PH.vo=false;save();repaintFootage();status('📱 Your voiceover from your phone is here. Tap ▶ to hear it.');toast('📱 Voiceover arrived from your phone')}
+  catch{PH.seen.delete(t.id)}}
 const dropTake=f=>{if(f&&f._take){S.dropTakes=[...(S.dropTakes||[]),f._take].slice(-300);save()}};
 
 function paint(){const i=S.step;
@@ -427,7 +443,7 @@ async function editVoice(){if(!take||!window.veVoiceStudio)return;const r=await 
   URL.revokeObjectURL(take.url);take.url=URL.createObjectURL(take.file);paint();status(r.plain?'Back to your original recording.':'🎚️ Voice updated. Tap ▶ to hear it.')}
 function record(){if(!window.veVoiceover){status('The voiceover recorder isn\'t available here.');return}
   veVoiceover({scenes:S.scenes.map(s=>({sectionType:s.type,durationSeconds:s.secs,voiceoverLine:s.say,onScreenText:''}))},
-    {onLength:(i,v)=>{if(S.scenes[i]){S.scenes[i].secs=v;S.scenes[i].own=true;save()}},onTake:t=>{if(take?.url)URL.revokeObjectURL(take.url);take={...t,url:URL.createObjectURL(t.file)};paint();status('Voiceover saved for this video.')}})}
+    {onLength:(i,v)=>{if(S.scenes[i]){S.scenes[i].secs=v;S.scenes[i].own=true;save()}},onTake:t=>{if(take?._take)dropTake(take);if(take?.url)URL.revokeObjectURL(take.url);take={...t,url:URL.createObjectURL(t.file)};paint();status('Voiceover saved for this video.')}})}
 
 // ---------- music preview ----------
 function stopMusic(){try{musicPlayer?.stop()}catch{}musicPlayer=null}
@@ -630,6 +646,7 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'rmFile':{const l=(files.get(i)||[]).slice();dropTake(l.splice(+b.dataset.j,1)[0]);files.set(i,l)}break;
     case 'phone':{const opening=!PH.open.has(i);if(opening){PH.open.add(i);phoneStart()}else PH.open.delete(i);const y=body.scrollTop;paint();body.scrollTop=y;if(opening)body.querySelectorAll('.ag-scene')[i]?.querySelector('.ag-qr')?.scrollIntoView({block:'nearest',behavior:'smooth'})}return;
     case 'voice':S.voice=v;break;case 'record':record();return;
+    case 'phoneVo':PH.vo=!PH.vo;if(PH.vo)phoneStart();{const y=body.scrollTop;paint();body.scrollTop=y;if(PH.vo)body.querySelector('.ag-qr')?.scrollIntoView({block:'nearest',behavior:'smooth'})}return;
     case 'pick':pickParts(true);S.music='auto';status('Picked for you. Change anything you like.');break;
     case 'sfxPlay':{const k=S.scenes[i]?.sfx;if(k&&window.TapSFX)TapSFX.play(k)}return;
     case 'musicPlay':playMusic();return;

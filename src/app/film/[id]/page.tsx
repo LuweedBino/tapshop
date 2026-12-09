@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { liveShoot, parseShootScenes } from "@/lib/phoneShoot";
 import { PhoneFilm } from "./PhoneFilm";
+import { PhoneVoice } from "./PhoneVoice";
 
 export const metadata: Metadata = { title: "Film on my phone · TapShopUGC", robots: { index: false } };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0e0e11" };
 export const dynamic = "force-dynamic";
 
-export default async function FilmPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ s?: string }> }) {
+export default async function FilmPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ s?: string; vo?: string }> }) {
   const { id } = await params;
   const shoot = await liveShoot(id);
   const scenes = shoot ? parseShootScenes(shoot.scenes) : [];
@@ -19,6 +20,8 @@ export default async function FilmPage({ params, searchParams }: { params: Promi
       </main>
     );
   }
-  const start = Math.max(0, Math.min(scenes.length - 1, Number((await searchParams).s) || 0));
+  const query = await searchParams;
+  if (query.vo) return <PhoneVoice id={id} scenes={scenes} />;
+  const start = Math.max(0, Math.min(scenes.length - 1, Number(query.s) || 0));
   return <PhoneFilm id={id} scenes={scenes} start={start} />;
 }

@@ -11,14 +11,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     where: { id, creatorId: creator.id },
     select: {
       expiresAt: true,
-      takes: { orderBy: { createdAt: "asc" }, select: { id: true, scene: true, vaultItem: { select: { id: true, name: true, contentType: true } } } },
+      takes: { orderBy: { createdAt: "asc" }, select: { id: true, scene: true, kind: true, meta: true, vaultItem: { select: { id: true, name: true, contentType: true } } } },
     },
   });
   if (!shoot) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(
     {
       expired: shoot.expiresAt < new Date(),
-      takes: shoot.takes.map((t) => ({ id: t.id, scene: t.scene, vaultId: t.vaultItem.id, name: t.vaultItem.name, contentType: t.vaultItem.contentType })),
+      takes: shoot.takes.map((t) => ({ id: t.id, scene: t.scene, kind: t.kind, meta: t.meta, vaultId: t.vaultItem.id, name: t.vaultItem.name, contentType: t.vaultItem.contentType })),
     },
     { headers: { "cache-control": "no-store" } },
   );
