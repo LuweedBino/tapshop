@@ -320,7 +320,12 @@ function qrBox(on,attrs,label,s,alt,text){const id=S.phone?.id;
     <div><b>Scan with your phone's camera</b><span>${text}</span>
     <small>${PH.err?esc(PH.err):'<i></i>Waiting for your phone… keep this open'}</small></div></div>`;
   return h}
-function repaintFootage(){if(dlg.open&&['footage','voice'].includes(STEPS[S.step][0])&&!body.contains(document.activeElement)){const y=body.scrollTop;paint();body.scrollTop=y}}
+// Only a box being typed in holds the repaint back (it would lose what's typed); a clicked button keeps
+// focus too, and must not, or clips from the phone arrive without showing. The held repaint runs on leaving the box.
+const typingIn=el=>el&&body.contains(el)&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+let repaintLater=false;
+body.addEventListener('focusout',()=>{if(repaintLater)setTimeout(()=>{if(!typingIn(document.activeElement)){repaintLater=false;repaintFootage()}})});
+function repaintFootage(){if(typingIn(document.activeElement)){repaintLater=true;return}if(dlg.open&&['footage','voice'].includes(STEPS[S.step][0])){const y=body.scrollTop;paint();body.scrollTop=y}}
 let phPoll=false;
 async function phoneCheck(){const id=S.phone?.id;if(phPoll||!id||!dlg.open||document.hidden||!phoneOK())return;phPoll=true;
   try{const r=await fetch(`/api/phone-film/${encodeURIComponent(id)}`,{cache:'no-store'});if(!r.ok){if(r.status===404){S.phone=null;save()}return}
