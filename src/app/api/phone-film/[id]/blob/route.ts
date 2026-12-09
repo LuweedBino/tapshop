@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       onBeforeGenerateToken: async (pathname) => {
         const owner = keyOwner(pathname);
         if (!owner || owner.creatorId !== shoot.creatorId || owner.visibility !== "private") throw new Error("Forbidden");
-        return { addRandomSuffix: false, maximumSizeInBytes: MAX_BYTES.private, allowedContentTypes: ["video/*"] };
+        return { addRandomSuffix: false, maximumSizeInBytes: MAX_BYTES.private, allowedContentTypes: ["video/*", "audio/*"] };
       },
       onUploadCompleted: async () => {},
     });

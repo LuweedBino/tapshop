@@ -1,7 +1,7 @@
 import { upload as blobUpload } from "@vercel/blob/client";
 
 /** Where to ask for an upload address; the phone's "Film on my phone" page uses its shoot's routes. */
-export type UploadVia = { start: string; blob: string };
+export type UploadVia = { start: string; blob: string; extra?: Record<string, unknown> };
 const SIGNED_IN: UploadVia = { start: "/api/upload", blob: "/api/upload/blob" };
 
 // Browser-side: uploads straight to storage (S3 presigned URL, Vercel Blob, or the local dev
@@ -11,7 +11,7 @@ export async function uploadFile(file: File, visibility: "public" | "private", o
   const res = await fetch(via.start, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ visibility, filename: file.name, contentType, size: file.size }),
+    body: JSON.stringify({ ...via.extra, visibility, filename: file.name, contentType, size: file.size }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? "Upload failed");

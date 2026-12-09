@@ -35,7 +35,7 @@ export function PhoneFilm({ id, scenes, start }: { id: string; scenes: ShootScen
     if (window.VideoCamera) return setCam("ready");
     if (!navigator.mediaDevices?.getUserMedia || !("MediaRecorder" in window)) return setCam("none");
     const tag = document.createElement("script");
-    tag.src = `/api/phone-film/${id}/camera`;
+    tag.src = `/api/phone-film/${id}/script/camera`;
     tag.onload = () => setCam(window.VideoCamera ? "ready" : "none");
     tag.onerror = () => setCam("none");
     document.body.appendChild(tag);
