@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Instrument_Serif } from "next/font/google";
 import { getCreator } from "@/lib/auth";
 import { RevealOnScroll } from "@/components/landing/RevealOnScroll";
+import { ToolShowcase } from "@/components/landing/ToolShowcase";
 
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], display: "swap" });
 
@@ -11,50 +12,9 @@ const MARQUEE = [
   "Discount codes", "Affiliates", "Email leads", "Portfolio", "Sell this",
 ];
 
-type Tool = { icon: string; title: string; body: string; tags?: string[]; big?: boolean; wide?: boolean };
+type Feature = { icon: string; title: string; body: string; wide?: boolean };
 
-const CREATE: Tool[] = [
-  {
-    icon: "🎬", title: "Video Editor", big: true,
-    body: "A full editor that fits in your pocket. 49 ready-made UGC templates, animated graphics packs, stickers, smooth zooms and a timeline that feels right on a phone.",
-    tags: ["49 templates", "Graphics packs", "MP4 export", "Auto-save"],
-  },
-  {
-    icon: "🪄", title: "Build My Video with AI",
-    body: "Tell it what you're selling. It writes the script, gives you hooks to pick from, films you with a teleprompter and builds the video.",
-  },
-  {
-    icon: "🎞️", title: "B-roll Builder",
-    body: "Drop in your clips. AI sorts them into a story — hook, problem, solution, call to action — and cuts them to the beat.",
-  },
-  {
-    icon: "✨", title: "Auto captions",
-    body: "Captions that pop, made right in your browser. Styles, highlights, emoji, and they follow your voiceover.",
-  },
-  {
-    icon: "🎵", title: "Free music & sound FX",
-    body: "78+ music styles made for creators and 50 sound effects. No licences, no copyright strikes. Music dips when you talk.",
-  },
-  {
-    icon: "🎨", title: "Design Studio", big: true,
-    body: "Posts, stories, thumbnails and PDFs at every platform's size. Animated templates, your brand kit, shapes, stickers and multi-page designs.",
-    tags: ["Instagram", "TikTok", "YouTube", "Pinterest", "PDF"],
-  },
-  {
-    icon: "🖌️", title: "Photo Lab",
-    body: "Layers, selections, retouching and filters. A real photo editor, no app to install.",
-  },
-  {
-    icon: "⭐", title: "Review showcase",
-    body: "Turn screenshots of real reviews into a scroll-stopping video in seconds. Made for affiliates.",
-  },
-  {
-    icon: "🗄️", title: "Media Vault", big: true,
-    body: "Every clip, design and project, saved in one private place and ready to use anywhere.",
-  },
-];
-
-const SELL: Tool[] = [
+const SELL: Feature[] = [
   { icon: "🔗", title: "Your own shop, one link away", body: "Put your TapShopUGC link in your Instagram, TikTok or YouTube bio. Fans tap it and land in your shop, ready to buy." },
   { icon: "💸", title: "Sell this", body: "Turn any video, design or file into a product with one tap — straight from the editor." },
   { icon: "🏷️", title: "Discount codes", body: "Percent or dollar off, one product or the whole store, with limits and end dates." },
@@ -190,20 +150,7 @@ export default async function Home() {
               <h2 className="lp-h2">Everything you need to <em className={serif.className}>create</em>.</h2>
               <p className="lp-sub">A design studio, a video editor, a photo editor and AI helpers — built in, working together, ready on any screen.</p>
             </div>
-            <div className="lp-bento">
-              {CREATE.map((t, i) => (
-                <article key={t.title} className={`lp-card${t.big ? " lp-card-big" : ""}`} data-reveal style={{ "--d": `${(i % 3) * 80}ms` } as React.CSSProperties}>
-                  <span className="lp-card-ic" aria-hidden>{t.icon}</span>
-                  <h3>{t.title}</h3>
-                  <p>{t.body}</p>
-                  {t.tags && (
-                    <ul className="lp-tags">
-                      {t.tags.map((g) => <li key={g}>{g}</li>)}
-                    </ul>
-                  )}
-                </article>
-              ))}
-            </div>
+            <ToolShowcase />
           </div>
         </section>
 
